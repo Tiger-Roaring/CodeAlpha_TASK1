@@ -1,0 +1,64 @@
+from scapy.all import sniff, IP, TCP, UDP
+
+def packet_analyzer(packet):
+    """
+    This function is called for each captured packet.
+    It analyzes and prints details of IP, TCP, and UDP packets.
+    """
+    # Check if the packet has an IP layer
+    if IP in packet:
+        ip_layer = packet[IP]
+        source_ip = ip_layer.src
+        destination_ip = ip_layer.dst
+        protocol = ip_layer.proto
+
+        print(f"\n[+] New Packet: {source_ip} -> {destination_ip}")
+
+        # Determine the protocol and display relevant information
+        if protocol == 6 and TCP in packet: # 6 is the protocol number for TCP
+            tcp_layer = packet[TCP]
+            print(f"    Protocol: TCP")
+            print(f"    Source Port: {tcp_layer.sport}")
+            print(f"    Destination Port: {tcp_layer.dport}")
+            
+            # Display payload if it exists
+            if hasattr(tcp_layer, 'load') and tcp_layer.load:
+                print(f"    Payload (first 50 bytes): {bytes(tcp_layer.load)[:50]!r}")
+
+        elif protocol == 17 and UDP in packet: # 17 is the protocol number for UDP
+            udp_layer = packet[UDP]
+            print(f"    Protocol: UDP")
+            print(f"    Source Port: {udp_layer.sport}")
+            print(f"    Destination Port: {udp_layer.dport}")
+
+            # Display payload if it exists
+            if hasattr(udp_layer, 'load') and udp_layer.load:
+                print(f"    Payload (first 50 bytes): {bytes(udp_layer.load)[:50]!r}")
+        
+        else:
+            # Handle other protocols like ICMP, etc.
+            print(f"    Protocol: Other (Protocol Number: {protocol})")
+
+
+def main():
+    """
+    Main function to start the packet sniffer.
+    """
+    print("Starting network packet sniffer...")
+    print("Press Ctrl+C to stop.")
+    
+    # The 'sniff' function captures packets.
+    # 'prn' specifies the callback function to run for each packet.
+    # 'store=0' tells scapy not to store the packets in memory.
+    # 'count=20' will capture 20 packets and then stop. Remove it to capture indefinitely.
+    try:
+        sniff(prn=packet_analyzer, store=0, count=20)
+    except PermissionError:
+        print("\n[!] Permission Error: You need to run this script with root/administrator privileges.")
+        print("    On Linux/macOS: sudo python your_script_name.py")
+        print("    On Windows: Run your terminal/CMD as Administrator.")
+    except Exception as e:
+        print(f"\nAn error occurred: {e}")
+
+if __name__ == "__main__":
+    main()
